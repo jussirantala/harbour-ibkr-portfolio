@@ -1,0 +1,19 @@
+--- a/root/conf.yaml
++++ b/root/conf.yaml
+@@ -16,15 +16,13 @@
+         maxWorkerExecuteTime: 100
+         internalBlockingPoolSize: 20
+     cors:
+-        origin.allowed: "*"
++        origin.allowed: "https://localhost:5000"
+         allowCredentials: false
+     webApps:
+         - name: "demo"
+           index: "index.html"
+     ips:
+       allow:
+-        - 192.*
+-        - 131.216.*
+         - 127.0.0.1
+       deny:
+         - 212.90.324.10

@@ -1,0 +1,9 @@
+[Unit]
+Description=IBKR Client Portal Gateway (localhost:5000, started on demand by IBKRfish)
+
+[Service]
+WorkingDirectory=%h/.local/opt/ibkr-gateway
+Environment=PATH=%h/.local/opt/jre/bin:/usr/bin:/bin
+ExecStart=/bin/sh bin/run.sh root/conf.yaml
+Restart=on-failure
+RestartSec=10
