@@ -1,7 +1,7 @@
 Name:       harbour-ibkrfish
 Summary:    Read-only portfolio viewer for the IBKR Client Portal Gateway
 Version:    0.1.0
-Release:    2
+Release:    3
 License:    MIT
 URL:        https://github.com/jussirantala/harbour-ibkrfish
 Source0:    %{name}-%{version}.tar.bz2

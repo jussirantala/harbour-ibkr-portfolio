@@ -371,9 +371,10 @@ Item {
     }
 
     // candles for the position chart: callback(bars | null, error); bars = [{t,o,h,l,c,v}]
-    function loadHistory(conid, period, bar, callback) {
+    // extended = include pre-market and after-hours bars
+    function loadHistory(conid, period, bar, extended, callback) {
         gateway.request("GET", "/iserver/marketdata/history?conid=" + conid + "&period=" + period
-                        + "&bar=" + bar + "&outsideRth=false", function(status, data) {
+                        + "&bar=" + bar + "&outsideRth=" + (extended ? "true" : "false"), function(status, data) {
             if (status === 200 && data && data.data)
                 callback(data.data, "")
             else

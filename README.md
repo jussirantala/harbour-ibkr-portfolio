@@ -20,7 +20,8 @@ third-party server is involved.
 - **All accounts** view: balances summed, same instrument across accounts merged into one row
   with a per-account breakdown
 - Positions sorted by value, with today's change and unrealized P&L
-- Candlestick chart with volume (1D / 1W / 1M / 1Y / 5Y) and touch crosshair; CFDs fall back to
+- Candlestick chart with volume (1D / 1W / 1M / 1Y / 5Y) and touch crosshair, including pre-market
+  and after-hours trading by default (pull-down menu switches to regular hours); CFDs fall back to
   the underlying's history
 - Cover showing net liquidation and today's P&L
 - Starts the gateway automatically and opens its login page when the session has expired

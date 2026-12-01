@@ -26,6 +26,13 @@ Page {
     property bool usingUnderlying: false
 
     ConfigurationValue {
+        id: extendedSetting
+        key: "/apps/harbour-ibkrfish/extendedHours"
+        defaultValue: true
+        onValueChanged: page.loadChart()
+    }
+
+    ConfigurationValue {
         id: periodSetting
         key: "/apps/harbour-ibkrfish/chartPeriod"
         defaultValue: 2
@@ -56,7 +63,7 @@ Page {
         chartError = ""
         var req = current
         var tryConid = function(conid, underlying) {
-            store.loadHistory(conid, req.period, req.bar, function(bars, err) {
+            store.loadHistory(conid, req.period, req.bar, extendedSetting.value, function(bars, err) {
                 if (req.label !== current.label)
                     return // period changed meanwhile
                 if (!bars && err.indexOf("429") >= 0 && !isRetry) {
@@ -96,6 +103,11 @@ Page {
 
         PullDownMenu {
             busy: loading
+            MenuItem {
+                text: extendedSetting.value ? qsTr("Regular hours only")
+                                            : qsTr("Include pre- and after-market")
+                onClicked: extendedSetting.value = !extendedSetting.value
+            }
             MenuItem {
                 text: qsTr("Reload chart")
                 onClicked: loadChart()
