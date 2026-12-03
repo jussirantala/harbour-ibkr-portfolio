@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs the unit tests before every commit; a failing test blocks the commit.
+# Install once per clone: git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+NODE=node
+if ! command -v "$NODE" >/dev/null 2>&1; then
+    if [ -x "$HOME/.local/opt/node/bin/node" ]; then
+        NODE="$HOME/.local/opt/node/bin/node"
+    else
+        echo "pre-commit: node not found; install Node.js 22+ to run the tests" >&2
+        exit 1
+    fi
+fi
+
+if ! "$NODE" --test "tests/*.test.js"; then
+    echo "pre-commit: tests failed, commit blocked" >&2
+    exit 1
+fi
