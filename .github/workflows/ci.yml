@@ -1,0 +1,74 @@
+# Tests on every push and pull request. On a v* tag it also builds the RPMs with the
+# Sailfish OS Platform SDK (Docker images by coderus) and attaches them to a GitHub
+# release. The RPM build can also be started by hand from the Actions tab.
+# Built against an older SDK so the packages also install on older Sailfish OS versions.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SFOS_VERSION: 4.6.0.13
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Unit tests
+        run: node --test "tests/*.test.js"
+
+  rpm:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, armv7hl]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          mkdir -p output
+          docker run --rm --privileged -v "$PWD:/share" \
+            "coderus/sailfishos-platform-sdk-${{ matrix.arch }}:$SFOS_VERSION" \
+            /bin/bash -c "set -e; mkdir -p ~/build; cp -a /share/. ~/build/; cd ~/build;
+                          mb2 -t SailfishOS-$SFOS_VERSION-${{ matrix.arch }} build;
+                          sudo cp RPMS/*.rpm /share/output/"
+          ls -l output
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-${{ matrix.arch }}
+          path: output/*.rpm
+
+  # one job attaches all RPMs, so parallel matrix jobs never race to create the release
+  release:
+    needs: rpm
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rpm-*
+          path: output
+          merge-multiple: true
+      - run: ls -l output
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: output/*.rpm
+          fail_on_unmatched_files: true
