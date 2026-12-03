@@ -107,7 +107,9 @@ node --test "tests/*.test.js"
 `tests/readonly.test.js` also checks that the C++ `POST` allowlist and every `gateway.request`
 in QML stay read-only, and that QML JavaScript stays ES5 (the device runs Qt 5.6).
 
-A pre-commit hook runs the tests and blocks the commit when they fail. Install it once per clone:
+A pre-commit hook runs the tests and blocks the commit when they fail, and a commit-msg hook
+rejects messages that are not [Conventional Commits](https://www.conventionalcommits.org/).
+Install both once per clone:
 
 ```sh
 git config core.hooksPath .githooks
@@ -115,10 +117,26 @@ git config core.hooksPath .githooks
 
 ## CI and releases
 
-`.github/workflows/ci.yml` runs the tests on every push and pull request. Pushing a `v*` tag
+`.github/workflows/ci.yml` runs the tests and lints the workflow files on every push and pull
+request. Pushing a `v*` tag
 (e.g. `v0.1.0`, matching `Version` in the spec) also builds the aarch64 and armv7hl RPMs with
 the Sailfish OS Platform SDK and attaches them to a GitHub release. The RPM build can be started
 by hand from the Actions tab too.
+
+## Contributing
+
+- Write commit messages and pull request titles as
+  [Conventional Commits](https://www.conventionalcommits.org/):
+  `<type>(<optional scope>): <summary>` with type `feat`, `fix`, `docs`, `test`, `refactor`,
+  `perf`, `build`, `ci`, `chore` or `revert` (see `AGENTS.md`).
+- Enable the local hooks with `git config core.hooksPath .githooks`: `pre-commit` runs the
+  tests, `commit-msg` checks the message format.
+- CI checks every push and pull request:
+  - `CI` workflow: `actionlint` (workflow files) and `test` (unit tests);
+  - `Commit lint` workflow: `commit-lint` (every non-merge commit, via commitlint with
+    `@commitlint/config-conventional`) and, on pull requests, `pr-title` (the PR title).
+- Third-party actions are pinned by full commit SHA; update the SHA and its `# vX.Y.Z` comment
+  together.
 
 ## Debugging and demo mode
 
