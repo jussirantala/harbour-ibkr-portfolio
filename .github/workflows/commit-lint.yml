@@ -1,0 +1,70 @@
+# Enforces Conventional Commits: the PR title (it becomes the squash-merge message) and
+# every non-merge commit pushed to main or proposed in a pull request.
+name: Commit lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: pr-title
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    # never checks out PR code: pull_request_target runs with the base repository's token
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  commits:
+    name: commit-lint
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # installed next to commitlint.config.js: commitlint resolves `extends` from the
+      # config's directory, which a bare `npx -p` cache install does not satisfy
+      - name: Install commitlint
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @commitlint/cli@19 @commitlint/config-conventional@19
+      - name: Lint commit messages
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -z "$PUSH_BEFORE" ] || [ "$PUSH_BEFORE" = 0000000000000000000000000000000000000000 ] \
+               || ! git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            # first push of the branch or unknown base: lint only the pushed head commit
+            range="$PUSH_AFTER^!"
+          else
+            range="$PUSH_BEFORE..$PUSH_AFTER"
+          fi
+          echo "Linting commits in $range (merge commits skipped)"
+          status=0
+          for sha in $(git rev-list --no-merges --reverse "$range"); do
+            echo "::group::$(git log -1 --format='%h %s' "$sha")"
+            git log -1 --format=%B "$sha" \
+              | npx --no-install commitlint --verbose \
+              || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
