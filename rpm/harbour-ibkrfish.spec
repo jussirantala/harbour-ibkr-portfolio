@@ -2,7 +2,7 @@ Name:       harbour-ibkrfish
 Summary:    Read-only portfolio viewer for the IBKR Client Portal Gateway
 Version:    0.1.0
 Release:    3
-License:    MIT
+License:    PolyForm-Noncommercial-1.0.0
 URL:        https://github.com/jussirantala/harbour-ibkrfish
 Source0:    %{name}-%{version}.tar.bz2
 Requires:   sailfishsilica-qt5 >= 0.10.9
