@@ -1,5 +1,6 @@
 import QtQuick 2.0
 import Nemo.Configuration 1.0
+import "js/portfolio.js" as P
 
 // Session + data for the local IBKR Client Portal Gateway. Read-only: no order endpoints.
 // (POST /iserver/account only changes which account the gateway reports P&L for.)
@@ -62,38 +63,15 @@ Item {
     function summaryFor(a) {
         if (!a)
             return undefined
-        if (!a.isAll)
-            return summaries[a.accountId]
-        // sum of all accounts, only when every summary is in and the base currencies match
-        var total = { netliq: 0, cash: 0, currency: "" }
-        for (var i = 0; i < accounts.length; ++i) {
-            var s = summaries[accounts[i].accountId]
-            if (!s || isNaN(s.netliq) || (total.currency && s.currency !== total.currency))
-                return undefined
-            total.currency = s.currency
-            total.netliq += s.netliq
-            total.cash += isNaN(s.cash) ? 0 : s.cash
-        }
-        return total
+        return a.isAll ? P.combinedSummary(accounts, summaries) : summaries[a.accountId]
     }
 
     function pnlFor(a) {
-        if (!a)
-            return undefined
-        // keys: "U1234567." (model segment usually empty) or "ACP_All." when "All" is selected
-        var ids = a.isAll ? ["ACP_All", "All"] : [a.accountId]
-        for (var k in pnl)
-            for (var i = 0; i < ids.length; ++i)
-                if (k === ids[i] || k.indexOf(ids[i] + ".") === 0)
-                    return pnl[k]
-        return undefined
+        return P.pnlRow(pnl, a)
     }
 
     function num(v) {
-        // snapshot fields may be strings, possibly prefixed (C = closed, H = halted)
-        if (v === undefined || v === null)
-            return NaN
-        return parseFloat(String(v).replace(/^[A-Za-z]+/, "").replace(/,/g, ""))
+        return P.num(v)
     }
 
     function start() {
@@ -200,8 +178,21 @@ Item {
     function sessionLost() {
         if (phase === "ready") {
             phase = "starting"
+            // the gateway may have stopped: allow start() to launch it again
+            startAttempts = 0
+            serviceRequested = false
             start()
         }
+    }
+
+    // 401 = brokerage session expired, 0 = gateway not reachable: go back to start(),
+    // which waits for the gateway and shows the login when needed
+    function checkSession(status) {
+        if (status === 401 || status === 0) {
+            sessionLost()
+            return false
+        }
+        return true
     }
 
     function refresh() {
@@ -220,9 +211,7 @@ Item {
         }
         accounts.forEach(function(a) {
             gateway.request("GET", "/portfolio/" + a.accountId + "/summary", function(status, data) {
-                if (status === 401)
-                    sessionLost()
-                else if (status === 200 && data)
+                if (checkSession(status) && status === 200 && data)
                     setSummary(a.accountId, data)
                 done()
             })
@@ -232,35 +221,37 @@ Item {
         var forId = account.accountId
         var ids = isAll ? accounts.map(function(a) { return a.accountId }) : [forId]
         var all = []
+        var failed = { any: false }
         var next = function(i) {
             if (i >= ids.length) {
-                if (account && account.accountId === forId) {
+                // a failed page keeps the previous list instead of showing it empty or partial
+                if (!failed.any && account && account.accountId === forId) {
                     positions = isAll ? mergePositions(all) : sortPositions(all)
                     loadQuotes()
                 }
                 done()
                 return
             }
-            loadPositions(ids[i], 0, all, function() { next(i + 1) })
+            loadPositions(ids[i], 0, all, failed, function() { next(i + 1) })
         }
         next(0)
     }
 
     function setSummary(id, d) {
-        var amt = function(k) { return d[k] && !d[k].isNull ? d[k].amount : NaN }
         var copy = {}
         for (var k in summaries)
             copy[k] = summaries[k]
-        copy[id] = {
-            netliq: amt("netliquidation"),
-            cash: amt("totalcashvalue"),
-            currency: d.netliquidation ? d.netliquidation.currency : ""
-        }
+        copy[id] = P.summaryFromApi(d)
         summaries = copy
     }
 
     function loadPnl(done) {
         gateway.request("GET", "/iserver/account/pnl/partitioned", function(status, data) {
+            if (!checkSession(status)) {
+                if (done)
+                    done()
+                return
+            }
             if (status === 200 && data && data.upnl)
                 pnl = data.upnl
             // right after login or an account switch the gateway answers with nothing or a
@@ -276,67 +267,31 @@ Item {
         })
     }
 
-    // appends non-zero positions of one account to acc, following pages
-    function loadPositions(id, page, acc, finished) {
+    // appends non-zero positions of one account to acc, following pages;
+    // sets failed.any when a page could not be loaded
+    function loadPositions(id, page, acc, failed, finished) {
         gateway.request("GET", "/portfolio/" + id + "/positions/" + page, function(status, data) {
-            if (status === 401) {
-                sessionLost()
+            if (!checkSession(status) || status !== 200) {
+                failed.any = true
                 finished()
                 return
             }
-            var n = (status === 200 && data && data.length) ? data.length : 0
-            for (var i = 0; i < n; ++i)
-                if (data[i].position !== 0)
-                    acc.push(data[i])
-            var pageSize = n > 0 && data[0].pageSize ? data[0].pageSize : 100
-            if (n >= pageSize && page < 20)
-                loadPositions(id, page + 1, acc, finished)
+            var result = P.positionsPage(data, page)
+            for (var i = 0; i < result.list.length; ++i)
+                acc.push(result.list[i])
+            if (result.more)
+                loadPositions(id, page + 1, acc, failed, finished)
             else
                 finished()
         })
     }
 
     function sortPositions(list) {
-        return list.sort(function(a, b) {
-            return Math.abs(b.baseMktValue || b.mktValue || 0) - Math.abs(a.baseMktValue || a.mktValue || 0)
-        })
+        return P.sortPositions(list)
     }
 
-    // one row per instrument; sums quantity, value and P&L, weights average cost/price
     function mergePositions(list) {
-        var byConid = {}
-        var order = []
-        var sumKeys = ["position", "mktValue", "unrealizedPnl", "realizedPnl",
-                       "baseMktValue", "baseUnrealizedPnl", "baseRealizedPnl"]
-        for (var i = 0; i < list.length; ++i) {
-            var p = list[i]
-            var m = byConid[p.conid]
-            if (!m) {
-                m = {}
-                for (var k in p)
-                    m[k] = p[k]
-                m.costTotal = 0
-                m.priceTotal = 0
-                m.parts = []
-                for (var s = 0; s < sumKeys.length; ++s)
-                    m[sumKeys[s]] = 0
-                byConid[p.conid] = m
-                order.push(m)
-            }
-            for (var t = 0; t < sumKeys.length; ++t)
-                m[sumKeys[t]] += p[sumKeys[t]] || 0
-            m.costTotal += p.position * p.avgCost
-            m.priceTotal += p.position * p.avgPrice
-            m.parts.push({ acctId: p.acctId, position: p.position, mktValue: p.mktValue,
-                           unrealizedPnl: p.unrealizedPnl, avgPrice: p.avgPrice })
-        }
-        for (var j = 0; j < order.length; ++j) {
-            var o = order[j]
-            o.avgCost = o.position !== 0 ? o.costTotal / o.position : NaN
-            o.avgPrice = o.position !== 0 ? o.priceTotal / o.position : NaN
-            o.acctId = "All"
-        }
-        return sortPositions(order)
+        return P.mergePositions(list)
     }
 
     // day change per position (fields 31 last, 83 change %); first snapshot call only subscribes
@@ -350,20 +305,9 @@ Item {
                         function(status, data) {
             if (status !== 200 || !data || data.length === undefined)
                 return
-            var copy = {}
-            for (var k in quotes)
-                copy[k] = quotes[k]
-            var missing = false
-            for (var j = 0; j < data.length; ++j) {
-                var q = data[j]
-                var chg = num(q["83"])
-                if (isNaN(chg))
-                    missing = true
-                else
-                    copy[q.conid] = { last: num(q["31"]), chgPct: chg }
-            }
-            quotes = copy
-            if (missing && !quoteRetry.running && quoteRetry.attempts < 2) {
+            var result = P.quotesFromSnapshot(data, quotes)
+            quotes = result.quotes
+            if (result.missing && !quoteRetry.running && quoteRetry.attempts < 2) {
                 quoteRetry.attempts++
                 quoteRetry.start()
             }
@@ -510,8 +454,8 @@ Item {
         interval: 60000
         repeat: true
         running: store.phase === "ready"
-        onTriggered: gateway.request("POST", "/tickle", function(status) {
-            if (status === 401)
+        onTriggered: gateway.request("POST", "/tickle", function(status, data) {
+            if (P.tickleSessionLost(status, data))
                 store.sessionLost()
         })
     }
