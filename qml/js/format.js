@@ -1,31 +1,46 @@
 // Number formatting in the device locale (Finnish: "10 405,00").
 
-function money(v, decimals) {
-    if (v === undefined || v === null || isNaN(v))
-        return "–"
-    return Number(v).toLocaleString(Qt.locale(), "f", decimals === undefined ? 2 : decimals)
+function valid(v) {
+    return v !== undefined && v !== null && v !== "" && isFinite(Number(v))
 }
 
-function signed(v, decimals) {
-    if (v === undefined || v === null || isNaN(v))
+function places(decimals) {
+    return decimals === undefined ? 2 : decimals
+}
+
+function money(v, decimals) {
+    if (!valid(v))
         return "–"
-    return (v > 0 ? "+" : v < 0 ? "−" : "") + money(Math.abs(v), decimals)
+    return Number(v).toLocaleString(Qt.locale(), "f", places(decimals))
+}
+
+// sign only when the rounded value is non-zero, so -0.001 never shows as "−0,00"
+function signed(v, decimals) {
+    if (!valid(v))
+        return "–"
+    var d = places(decimals)
+    var rounded = Math.round(Math.abs(Number(v)) * Math.pow(10, d))
+    var sign = rounded === 0 ? "" : Number(v) > 0 ? "+" : "−"
+    return sign + money(Math.abs(Number(v)), d)
 }
 
 function pct(v) {
-    if (v === undefined || v === null || isNaN(v))
+    if (!valid(v))
         return ""
     return signed(v, 2) + " %"
 }
 
 function qty(v) {
-    if (v === undefined || v === null || isNaN(v))
+    if (!valid(v))
         return "–"
-    return Number(v).toLocaleString(Qt.locale(), "f", Math.round(v) === v ? 0 : 4)
+    var n = Number(v)
+    return n.toLocaleString(Qt.locale(), "f", Math.round(n) === n ? 0 : 4)
 }
 
 // unrealized P&L as % of cost basis (avgCost already includes the multiplier)
 function unrealizedPct(p) {
-    var basis = Math.abs(p.position * p.avgCost)
-    return basis > 0 ? p.unrealizedPnl / basis * 100 : NaN
+    if (!p || !valid(p.unrealizedPnl))
+        return NaN
+    var basis = Math.abs(Number(p.position) * Number(p.avgCost))
+    return basis > 0 ? Number(p.unrealizedPnl) / basis * 100 : NaN
 }
