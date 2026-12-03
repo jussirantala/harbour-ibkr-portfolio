@@ -19,6 +19,29 @@ const int kPort = 5000;
 const int kTimeoutMs = 20000;
 // IBKRFISH_DEBUG=1: log method, path, status and size (never response bodies)
 const bool kDebug = !qgetenv("IBKRFISH_DEBUG").isEmpty();
+
+// Read-only: GET for data, POST only to these session endpoints (exact path match).
+// Order endpoints (/iserver/account/{id}/orders, /iserver/reply/{id}, whatif, ...) can
+// never be reached, whatever QML asks for. tests/readonly.test.js checks this list.
+const char *const kPostPaths[] = {
+    "/iserver/auth/status",
+    "/iserver/account",        // selects the account the gateway reports P&L for
+    "/iserver/reauthenticate",
+    "/tickle",
+    "/logout",
+};
+
+bool isReadOnlyRequest(const QString &method, const QString &path)
+{
+    if (method == QLatin1String("GET"))
+        return true;
+    if (method != QLatin1String("POST"))
+        return false;
+    for (const char *allowed : kPostPaths)
+        if (path == QLatin1String(allowed))
+            return true;
+    return false;
+}
 }
 
 Gateway::Gateway(QQmlEngine *engine, QObject *parent)
@@ -44,13 +67,22 @@ Gateway::Gateway(QQmlEngine *engine, QObject *parent)
 void Gateway::request(const QString &method, const QString &path,
                       const QJSValue &callback, const QJSValue &body)
 {
+    // path may carry a query string
+    const int q = path.indexOf(QLatin1Char('?'));
+    const QString apiPath = q < 0 ? path : path.left(q);
+    if (!isReadOnlyRequest(method, apiPath)) {
+        qWarning().noquote() << "ibkrfish: blocked" << method << apiPath;
+        if (callback.isCallable())
+            QJSValue(callback).call(QJSValueList() << QJSValue(0) << QJSValue(QJSValue::NullValue)
+                                    << QJSValue(QStringLiteral("Blocked: IBKRfish is read-only")));
+        return;
+    }
+
     QUrl url;
     url.setScheme(QStringLiteral("https"));
     url.setHost(QLatin1String(kHost));
     url.setPort(kPort);
-    // path may carry a query string
-    const int q = path.indexOf(QLatin1Char('?'));
-    url.setPath(QStringLiteral("/v1/api") + (q < 0 ? path : path.left(q)));
+    url.setPath(QStringLiteral("/v1/api") + apiPath);
     if (q >= 0)
         url.setQuery(path.mid(q + 1));
 
