@@ -1,0 +1,6 @@
+[Unit]
+Description=Keep IBKR gateway session alive (tickle)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/ibkr-tickle

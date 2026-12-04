@@ -29,6 +29,8 @@ leaves the app.
 - Starts the gateway automatically and opens its login page when the session has expired.
 - Keep-alive every minute detects an expired session or stopped gateway and reconnects. A failed
   refresh keeps the last positions on screen.
+- Optional background keep-alive (`ibkr-tickle.timer`) keeps the gateway session alive while the
+  app is closed, so you do not have to log in again every time you open it.
 
 ## Requirements
 
@@ -69,7 +71,20 @@ patch -p1 < /path/to/harbour-ibkrfish/gateway/conf.yaml.patch
 mkdir -p ~/.config/systemd/user
 cp /path/to/harbour-ibkrfish/gateway/ibkr-gateway.service ~/.config/systemd/user/
 systemctl --user daemon-reload
+
+# 5. Optional: keep the session alive while IBKRfish is closed
+install -m 755 /path/to/harbour-ibkrfish/gateway/ibkr-tickle ~/.local/bin/
+cp /path/to/harbour-ibkrfish/gateway/ibkr-tickle.service \
+   /path/to/harbour-ibkrfish/gateway/ibkr-tickle.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now ibkr-tickle.timer
 ```
+
+The background keep-alive (step 5) sends `POST /tickle` to the gateway once a minute. It never
+starts the gateway and never logs in: it only keeps an existing session alive. After three failed
+tickles in a row (logged out, for example because you logged in to IBKR on another device) it
+pauses, and resumes the next time IBKRfish is running. IBKR still ends sessions about once a day
+and whenever the same user logs in elsewhere.
 
 Security note: the stock `vertx.jks` keystore ships with every copy of the gateway, so its private
 key is not secret. That is acceptable because the gateway listens only on `127.0.0.1`. For extra
