@@ -1,7 +1,7 @@
 Name:       harbour-ibkr-portfolio
 Summary:    Read-only portfolio viewer for the IBKR Client Portal Gateway
-Version:    0.1.0
-Release:    3
+Version:    0.2.0
+Release:    1
 License:    PolyForm-Noncommercial-1.0.0
 URL:        https://github.com/jussirantala/harbour-ibkr-portfolio
 Source0:    %{name}-%{version}.tar.bz2
