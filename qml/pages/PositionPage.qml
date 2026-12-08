@@ -78,7 +78,7 @@ Page {
                 loading = false
                 usingUnderlying = underlying && !!bars && bars.length > 0
                 if (gateway.debug)
-                    console.log("ibkrfish chart:", req.label, "bars", bars ? bars.length : 0, "underlying", usingUnderlying, err)
+                    console.log("ibkr-portfolio chart:", req.label, "bars", bars ? bars.length : 0, "underlying", usingUnderlying, err)
                 chart.bars = bars || []
                 chartError = bars && bars.length ? "" : (err || qsTr("No chart data"))
             })

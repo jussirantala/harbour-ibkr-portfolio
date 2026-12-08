@@ -493,7 +493,7 @@ Item {
             var merged = 0
             for (var i = 0; i < store.positions.length; ++i)
                 if (store.positions[i].parts && store.positions[i].parts.length > 1) merged++
-            console.log("ibkrfish state:", store.phase, "all", store.isAll, "accounts", store.accounts.length,
+            console.log("ibkr-portfolio state:", store.phase, "all", store.isAll, "accounts", store.accounts.length,
                         "summaries", ns, "summary ok", !!store.summaryFor(store.account),
                         "pnl found", !!store.pnlFor(store.account),
                         "positions", store.positions.length, "merged", merged, "quotes", nq)
