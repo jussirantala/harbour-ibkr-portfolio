@@ -27,14 +27,14 @@ Page {
 
     ConfigurationValue {
         id: extendedSetting
-        key: "/apps/harbour-ibkrfish/extendedHours"
+        key: "/apps/harbour-ibkr-portfolio/extendedHours"
         defaultValue: true
         onValueChanged: page.loadChart()
     }
 
     ConfigurationValue {
         id: periodSetting
-        key: "/apps/harbour-ibkrfish/chartPeriod"
+        key: "/apps/harbour-ibkr-portfolio/chartPeriod"
         defaultValue: 2
     }
 

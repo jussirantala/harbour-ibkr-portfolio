@@ -42,7 +42,7 @@ Item {
 
     ConfigurationValue {
         id: savedAccount
-        key: "/apps/harbour-ibkrfish/account"
+        key: "/apps/harbour-ibkr-portfolio/account"
         defaultValue: "All"
     }
 
