@@ -4,6 +4,7 @@ Name=IBKR Portfolio
 Comment=Read-only portfolio viewer for the IBKR Client Portal Gateway
 Icon=harbour-ibkr-portfolio
 Exec=harbour-ibkr-portfolio
+X-Nemo-Application-Type=silica-qt5
 
 [X-Sailjail]
 OrganizationName=harbour-ibkr-portfolio
