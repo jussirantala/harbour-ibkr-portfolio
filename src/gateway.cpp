@@ -17,8 +17,8 @@ namespace {
 const char kHost[] = "127.0.0.1";
 const int kPort = 5000;
 const int kTimeoutMs = 20000;
-// IBKRFISH_DEBUG=1: log method, path, status and size (never response bodies)
-const bool kDebug = !qgetenv("IBKRFISH_DEBUG").isEmpty();
+// IBKR_PORTFOLIO_DEBUG=1: log method, path, status and size (never response bodies)
+const bool kDebug = !qgetenv("IBKR_PORTFOLIO_DEBUG").isEmpty();
 
 // Read-only: GET for data, POST only to these session endpoints (exact path match).
 // Order endpoints (/iserver/account/{id}/orders, /iserver/reply/{id}, whatif, ...) can

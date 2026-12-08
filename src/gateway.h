@@ -17,14 +17,14 @@ class Gateway : public QObject
     Q_OBJECT
     Q_PROPERTY(bool certificateLoaded READ certificateLoaded CONSTANT)
     Q_PROPERTY(bool debug READ debug CONSTANT)
-    // IBKRFISH_DEMO=1|position|accounts: made-up portfolio (live prices) for screenshots
+    // IBKR_PORTFOLIO_DEMO=1|position|accounts: made-up portfolio (live prices) for screenshots
     Q_PROPERTY(QString demo READ demo CONSTANT)
 public:
     explicit Gateway(QQmlEngine *engine, QObject *parent = nullptr);
 
     bool certificateLoaded() const { return !m_pinned.isNull(); }
     bool debug() const;
-    QString demo() const { return QString::fromLocal8Bit(qgetenv("IBKRFISH_DEMO")); }
+    QString demo() const { return QString::fromLocal8Bit(qgetenv("IBKR_PORTFOLIO_DEMO")); }
 
     // callback(status, data, error): status 0 = no connection
     Q_INVOKABLE void request(const QString &method, const QString &path,
