@@ -19,7 +19,7 @@ ApplicationWindow {
 
     Component.onCompleted: store.start()
 
-    // IBKRFISH_DEMO=position|accounts: open that page once the demo data is in (screenshots)
+    // IBKR_PORTFOLIO_DEMO=position|accounts: open that page once the demo data is in (screenshots)
     Connections {
         target: store
         onHasUpdateChanged: {

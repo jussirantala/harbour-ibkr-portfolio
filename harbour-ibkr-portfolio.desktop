@@ -1,10 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=IBKRfish
+Name=IBKR Portfolio
 Comment=Read-only portfolio viewer for the IBKR Client Portal Gateway
-Icon=harbour-ibkrfish
-Exec=harbour-ibkrfish
+Icon=harbour-ibkr-portfolio
+Exec=harbour-ibkr-portfolio
 
 [X-Sailjail]
+OrganizationName=harbour-ibkr-portfolio
+ApplicationName=harbour-ibkr-portfolio
 # Needs to start the local gateway (systemctl --user) and talk to it on localhost.
 Sandboxing=Disabled

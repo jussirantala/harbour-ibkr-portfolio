@@ -1,5 +1,5 @@
-// Renders the IBKRfish launcher icon: navy disc, white candlesticks, green trend line.
-// Usage: make-icons <outdir>   (writes <outdir>/<N>x<N>/harbour-ibkrfish.png)
+// Renders the IBKR Portfolio launcher icon: navy disc, white candlesticks, green trend line.
+// Usage: make-icons <outdir>   (writes <outdir>/<N>x<N>/harbour-ibkr-portfolio.png)
 #include <QDir>
 #include <QGuiApplication>
 #include <QImage>
@@ -65,7 +65,7 @@ int main(int argc, char **argv)
     for (int s : { 86, 108, 128, 172 }) {
         const QString dir = QString("%1/%2x%2").arg(argv[1]).arg(s);
         QDir().mkpath(dir);
-        if (!render(s, dir + "/harbour-ibkrfish.png"))
+        if (!render(s, dir + "/harbour-ibkr-portfolio.png"))
             return 1;
     }
     return 0;
