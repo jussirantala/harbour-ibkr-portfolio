@@ -8,8 +8,9 @@ MAX_FAILS=3
 
 systemctl --user -q is-active ibkr-gateway.service || exit 0
 
-# process name is truncated to 15 chars
-if pgrep -x harbour-ibkr-p >/dev/null 2>&1; then
+# pidof matches the full binary name. BusyBox `pgrep -x` matches neither the
+# full nor the 15-char truncated comm, so it never saw the app running.
+if pidof harbour-ibkr-portfolio >/dev/null 2>&1; then
     rm -f "$STATE"
 fi
 
