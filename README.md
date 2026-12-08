@@ -1,4 +1,4 @@
-# IBKRfish
+# IBKR Portfolio
 
 Read-only Sailfish OS app for checking your Interactive Brokers portfolio through the IBKR Client
 Portal Gateway running on the phone. No cloud service, OAuth keys or third-party server.
@@ -9,7 +9,7 @@ Portal Gateway running on the phone. No cloud service, OAuth keys or third-party
 
 The screenshots use demo mode: holdings are made up, prices are live.
 
-**Disclaimer:** not affiliated with or endorsed by Interactive Brokers. IBKRfish never places,
+**Disclaimer:** not affiliated with or endorsed by Interactive Brokers. IBKR Portfolio never places,
 modifies or cancels orders. It only calls read endpoints (accounts, summaries, positions, P&L,
 quotes, price history). The network layer sends `GET` requests, and `POST` only to the session
 endpoints `/iserver/auth/status`, `/iserver/account` (selects the account the gateway reports P&L
@@ -48,7 +48,7 @@ Releases attach aarch64 and armv7hl RPMs (see CI and releases). To build yoursel
 Sailfish SDK, or the device with the Qt5/Sailfish development packages:
 
 ```sh
-rpmbuild -bb rpm/harbour-ibkrfish.spec   # source tarball must be in ~/rpmbuild/SOURCES
+rpmbuild -bb rpm/harbour-ibkr-portfolio.spec   # source tarball must be in ~/rpmbuild/SOURCES
 ```
 
 or `qmake && make` for a quick build.
@@ -61,21 +61,21 @@ mkdir -p ~/.local/opt/ibkr-gateway && cd ~/.local/opt/ibkr-gateway
 unzip ~/Downloads/clientportal.gw.zip
 
 # 2. Accept connections only from the phone itself
-patch -p1 < /path/to/harbour-ibkrfish/gateway/conf.yaml.patch
+patch -p1 < /path/to/harbour-ibkr-portfolio/gateway/conf.yaml.patch
 
-# 3. Export the gateway's TLS certificate (IBKRfish pins exactly this certificate)
+# 3. Export the gateway's TLS certificate (IBKR Portfolio pins exactly this certificate)
 ~/.local/opt/jre/bin/keytool -exportcert -rfc -alias localhost -keystore root/vertx.jks \
     -storepass mywebapi -file gateway-cert.pem
 
 # 4. Install the systemd user service
 mkdir -p ~/.config/systemd/user
-cp /path/to/harbour-ibkrfish/gateway/ibkr-gateway.service ~/.config/systemd/user/
+cp /path/to/harbour-ibkr-portfolio/gateway/ibkr-gateway.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 
-# 5. Optional: keep the session alive while IBKRfish is closed
-install -m 755 /path/to/harbour-ibkrfish/gateway/ibkr-tickle ~/.local/bin/
-cp /path/to/harbour-ibkrfish/gateway/ibkr-tickle.service \
-   /path/to/harbour-ibkrfish/gateway/ibkr-tickle.timer ~/.config/systemd/user/
+# 5. Optional: keep the session alive while IBKR Portfolio is closed
+install -m 755 /path/to/harbour-ibkr-portfolio/gateway/ibkr-tickle ~/.local/bin/
+cp /path/to/harbour-ibkr-portfolio/gateway/ibkr-tickle.service \
+   /path/to/harbour-ibkr-portfolio/gateway/ibkr-tickle.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now ibkr-tickle.timer
 ```
@@ -83,7 +83,7 @@ systemctl --user enable --now ibkr-tickle.timer
 The background keep-alive (step 5) sends `POST /tickle` to the gateway once a minute. It never
 starts the gateway and never logs in: it only keeps an existing session alive. After three failed
 tickles in a row (logged out, for example because you logged in to IBKR on another device) it
-pauses, and resumes the next time IBKRfish is running. IBKR still ends sessions about once a day
+pauses, and resumes the next time IBKR Portfolio is running. IBKR still ends sessions about once a day
 and whenever the same user logs in elsewhere.
 
 Security note: the stock `vertx.jks` keystore ships with every copy of the gateway, so its private
@@ -93,7 +93,7 @@ safety, generate your own keystore with `keytool -genkeypair`, point `sslCert`/`
 
 ## Usage
 
-Start IBKRfish. If nothing answers on port 5000, it runs
+Start IBKR Portfolio. If nothing answers on port 5000, it runs
 `systemctl --user start ibkr-gateway.service` itself. If the gateway is not logged in, the app
 offers to open `https://localhost:5000` in the browser, where you log in with your IBKR
 credentials and 2FA. Sessions expire about daily.
@@ -113,7 +113,7 @@ and the session lives in the gateway.
 |---|---|
 | Pinned gateway certificate (public, required) | `~/.local/opt/ibkr-gateway/gateway-cert.pem` |
 | Gateway address | `https://127.0.0.1:5000` (fixed) |
-| Selected account, chart period, extended hours | dconf `/apps/harbour-ibkrfish/` (`account`, `chartPeriod`, `extendedHours`) |
+| Selected account, chart period, extended hours | dconf `/apps/harbour-ibkr-portfolio/` (`account`, `chartPeriod`, `extendedHours`) |
 
 TLS errors are ignored only for `127.0.0.1:5000`, and only when the server presents exactly the
 pinned certificate. Without the certificate file the app refuses to connect.
@@ -122,9 +122,9 @@ pinned certificate. Without the certificate file the app refuses to connect.
 
 | Environment variable | Effect |
 |---|---|
-| `IBKRFISH_DEBUG=1` | Logs every gateway request (path, status, size; never response bodies). Paths contain account IDs: do not share the logs. |
-| `IBKRFISH_DEMO=1` | Made-up portfolio priced with live quotes. |
-| `IBKRFISH_DEMO=position` / `accounts` | Opens that page directly. |
+| `IBKR_PORTFOLIO_DEBUG=1` | Logs every gateway request (path, status, size; never response bodies). Paths contain account IDs: do not share the logs. |
+| `IBKR_PORTFOLIO_DEMO=1` | Made-up portfolio priced with live quotes. |
+| `IBKR_PORTFOLIO_DEMO=position` / `accounts` | Opens that page directly. |
 
 The gateway must still be logged in for demo prices and charts.
 
@@ -145,7 +145,7 @@ QML stay read-only, and that QML JavaScript stays ES5 (the device runs Qt 5.6).
 | Workflow | Jobs | Runs on |
 |---|---|---|
 | `CI` | `actionlint` (workflow files), `test` (unit tests) | Every push and pull request |
-| `CI` | Builds aarch64 and armv7hl RPMs with the Sailfish OS Platform SDK and attaches them to a GitHub release | A `v*` tag (e.g. `v0.1.0`, matching `Version` in the spec), or manually from the Actions tab |
+| `CI` | Builds aarch64 and armv7hl RPMs with the Sailfish OS Platform SDK and attaches them to a GitHub release | A `v*` tag (e.g. `v0.2.0`, matching `Version` in the spec), or manually from the Actions tab |
 | `Commit lint` | `commit-lint` (every non-merge commit, via commitlint with `@commitlint/config-conventional`), `pr-title` (PR title) | Every push; `pr-title` on pull requests |
 
 Third-party actions are pinned by full commit SHA. Update the SHA and its `# vX.Y.Z` comment
