@@ -1,5 +1,5 @@
 [Unit]
-Description=IBKR Client Portal Gateway (localhost:5000, started on demand by IBKRfish)
+Description=IBKR Client Portal Gateway (localhost:5000, started on demand by IBKR Portfolio)
 
 [Service]
 WorkingDirectory=%h/.local/opt/ibkr-gateway

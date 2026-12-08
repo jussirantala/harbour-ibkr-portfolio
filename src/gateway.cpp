@@ -71,10 +71,10 @@ void Gateway::request(const QString &method, const QString &path,
     const int q = path.indexOf(QLatin1Char('?'));
     const QString apiPath = q < 0 ? path : path.left(q);
     if (!isReadOnlyRequest(method, apiPath)) {
-        qWarning().noquote() << "ibkrfish: blocked" << method << apiPath;
+        qWarning().noquote() << "ibkr-portfolio: blocked" << method << apiPath;
         if (callback.isCallable())
             QJSValue(callback).call(QJSValueList() << QJSValue(0) << QJSValue(QJSValue::NullValue)
-                                    << QJSValue(QStringLiteral("Blocked: IBKRfish is read-only")));
+                                    << QJSValue(QStringLiteral("Blocked: IBKR Portfolio is read-only")));
         return;
     }
 
@@ -87,7 +87,7 @@ void Gateway::request(const QString &method, const QString &path,
         url.setQuery(path.mid(q + 1));
 
     QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("harbour-ibkrfish"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("harbour-ibkr-portfolio"));
     req.setRawHeader("Accept", "application/json");
 
     QNetworkReply *reply = nullptr;
@@ -115,7 +115,7 @@ void Gateway::request(const QString &method, const QString &path,
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const QByteArray raw = reply->readAll();
         if (kDebug)
-            qDebug().noquote() << "ibkrfish:" << method << path << status << raw.size() << "bytes"
+            qDebug().noquote() << "ibkr-portfolio:" << method << path << status << raw.size() << "bytes"
                                << (reply->error() != QNetworkReply::NoError ? reply->errorString() : QString());
         QVariant data;
         QJsonParseError perr;

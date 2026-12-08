@@ -17,7 +17,7 @@ CoverBackground {
 
         Label {
             width: parent.width
-            text: store.phase === "ready" ? store.accountTitle(store.account) : "IBKRfish"
+            text: store.phase === "ready" ? store.accountTitle(store.account) : "IBKR Portfolio"
             color: Theme.secondaryColor
             font.pixelSize: Theme.fontSizeExtraSmall
             truncationMode: TruncationMode.Fade
