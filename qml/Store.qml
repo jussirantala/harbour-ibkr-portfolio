@@ -13,6 +13,7 @@ Item {
     property bool busy: false
     property date updated
     property bool hasUpdate: false
+    property bool loadingAccounts: false
 
     property var accounts: []                  // real accounts from /portfolio/accounts
     property string selectedId: "All"          // "All" or an accountId
@@ -79,7 +80,7 @@ Item {
             startDemo()
             return
         }
-        if (!gateway.certificateLoaded) {
+        if (!gateway.certificateLoaded && !gateway.reloadCertificate()) {
             phase = "error"
             message = qsTr("Gateway certificate missing (~/.local/opt/ibkr-gateway/gateway-cert.pem)")
             return
@@ -120,9 +121,14 @@ Item {
     }
 
     function loadAccounts() {
+        // the login poll calls start() again while the account chain is still running
+        if (loadingAccounts)
+            return
+        loadingAccounts = true
         busy = true
         gateway.request("GET", "/portfolio/accounts", function(status, data) {
             if (status !== 200 || !data || data.length === undefined) {
+                loadingAccounts = false
                 busy = false
                 phase = status === 401 ? "login" : "error"
                 message = qsTr("Could not load accounts (%1)").arg(status)
@@ -136,6 +142,7 @@ Item {
             // /iserver/accounts must be called before the pnl and market data endpoints
             gateway.request("GET", "/iserver/accounts", function() {
                 switchServerAccount(function() {
+                    loadingAccounts = false
                     busy = false
                     phase = "ready"
                     refresh()
@@ -200,11 +207,15 @@ Item {
             return
         busy = true
         var pending = accounts.length + 2
+        var positionsOk = false
         var done = function() {
             if (--pending === 0) {
                 busy = false
-                updated = new Date()
-                hasUpdate = true
+                // a failed refresh keeps the old data, so keep the old "Updated" time too
+                if (positionsOk) {
+                    updated = new Date()
+                    hasUpdate = true
+                }
                 if (gateway.debug)
                     debugTimer.restart()
             }
@@ -229,6 +240,7 @@ Item {
                     positions = isAll ? mergePositions(all) : sortPositions(all)
                     loadQuotes()
                 }
+                positionsOk = !failed.any
                 done()
                 return
             }
@@ -470,7 +482,7 @@ Item {
     Timer {
         id: pnlRetry
         property int attempts: 0
-        interval: 2500
+        interval: 5000   // IBKR allows one pnl/partitioned request per 5 s
         onTriggered: store.loadPnl(null)
     }
 
