@@ -44,7 +44,7 @@ leaves the app.
 
 ### App
 
-Releases attach aarch64, armv7hl and i486 RPMs (see CI and releases). To build yourself, use the
+Releases from v0.2.0 on attach aarch64, armv7hl and i486 RPMs (see CI and releases). To build yourself, use the
 Sailfish SDK, or the device with the Qt5/Sailfish development packages:
 
 ```sh
