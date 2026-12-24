@@ -13,6 +13,9 @@ Item {
     property bool busy: false
     property date updated
     property bool hasUpdate: false
+    property bool loadingAccounts: false
+    // bumped when the account changes, so a refresh still in flight cannot touch the new state
+    property int refreshGeneration: 0
 
     property var accounts: []                  // real accounts from /portfolio/accounts
     property string selectedId: "All"          // "All" or an accountId
@@ -79,7 +82,8 @@ Item {
             startDemo()
             return
         }
-        if (!gateway.certificateLoaded) {
+        // re-read every time: the user may have exported a new certificate since the last try
+        if (!gateway.reloadCertificate()) {
             phase = "error"
             message = qsTr("Gateway certificate missing (~/.local/opt/ibkr-gateway/gateway-cert.pem)")
             return
@@ -120,9 +124,14 @@ Item {
     }
 
     function loadAccounts() {
+        // the login poll calls start() again while the account chain is still running
+        if (loadingAccounts)
+            return
+        loadingAccounts = true
         busy = true
         gateway.request("GET", "/portfolio/accounts", function(status, data) {
             if (status !== 200 || !data || data.length === undefined) {
+                loadingAccounts = false
                 busy = false
                 phase = status === 401 ? "login" : "error"
                 message = qsTr("Could not load accounts (%1)").arg(status)
@@ -136,6 +145,7 @@ Item {
             // /iserver/accounts must be called before the pnl and market data endpoints
             gateway.request("GET", "/iserver/accounts", function() {
                 switchServerAccount(function() {
+                    loadingAccounts = false
                     busy = false
                     phase = "ready"
                     refresh()
@@ -157,6 +167,8 @@ Item {
         positions = []
         quotes = ({})
         pnl = ({})
+        hasUpdate = false
+        refreshGeneration++
         pnlRetry.attempts = 0
         quoteRetry.attempts = 0
         busy = true
@@ -199,12 +211,17 @@ Item {
         if (phase !== "ready" || busy || !account || demo)
             return
         busy = true
+        var generation = refreshGeneration
         var pending = accounts.length + 2
+        var positionsOk = false
         var done = function() {
-            if (--pending === 0) {
+            if (--pending === 0 && generation === refreshGeneration) {
                 busy = false
-                updated = new Date()
-                hasUpdate = true
+                // a failed refresh keeps the old data, so keep the old "Updated" time too
+                if (positionsOk) {
+                    updated = new Date()
+                    hasUpdate = true
+                }
                 if (gateway.debug)
                     debugTimer.restart()
             }
@@ -228,6 +245,7 @@ Item {
                 if (!failed.any && account && account.accountId === forId) {
                     positions = isAll ? mergePositions(all) : sortPositions(all)
                     loadQuotes()
+                    positionsOk = true
                 }
                 done()
                 return
@@ -470,7 +488,7 @@ Item {
     Timer {
         id: pnlRetry
         property int attempts: 0
-        interval: 2500
+        interval: 5000   // IBKR allows one pnl/partitioned request per 5 s
         onTriggered: store.loadPnl(null)
     }
 

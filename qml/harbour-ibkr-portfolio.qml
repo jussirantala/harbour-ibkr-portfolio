@@ -30,8 +30,10 @@ ApplicationWindow {
                 pageStack.push(Qt.resolvedUrl("pages/AccountsPage.qml"))
             } else if (gateway.demo === "position") {
                 for (var i = 0; i < store.positions.length; ++i)
-                    if (store.positions[i].parts && store.positions[i].parts.length > 1)
+                    if (store.positions[i].parts && store.positions[i].parts.length > 1) {
                         pageStack.push(Qt.resolvedUrl("pages/PositionPage.qml"), { position: store.positions[i] })
+                        break
+                    }
             }
         }
     }

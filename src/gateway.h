@@ -15,7 +15,7 @@ class QQmlEngine;
 class Gateway : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(bool certificateLoaded READ certificateLoaded CONSTANT)
+    Q_PROPERTY(bool certificateLoaded READ certificateLoaded NOTIFY certificateLoadedChanged)
     Q_PROPERTY(bool debug READ debug CONSTANT)
     // IBKR_PORTFOLIO_DEMO=1|position|accounts: made-up portfolio (live prices) for screenshots
     Q_PROPERTY(QString demo READ demo CONSTANT)
@@ -29,8 +29,14 @@ public:
     // callback(status, data, error): status 0 = no connection
     Q_INVOKABLE void request(const QString &method, const QString &path,
                              const QJSValue &callback, const QJSValue &body = QJSValue());
+    // re-reads the pinned certificate (it may have been exported after the app started);
+    // returns whether one is loaded
+    Q_INVOKABLE bool reloadCertificate();
     Q_INVOKABLE void startService();
     Q_INVOKABLE void openLogin();
+
+signals:
+    void certificateLoadedChanged();
 
 private:
     QQmlEngine *m_engine;

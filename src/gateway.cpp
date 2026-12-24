@@ -48,10 +48,7 @@ Gateway::Gateway(QQmlEngine *engine, QObject *parent)
     : QObject(parent)
     , m_engine(engine)
 {
-    const QList<QSslCertificate> certs = QSslCertificate::fromPath(
-                QDir::homePath() + QStringLiteral("/.local/opt/ibkr-gateway/gateway-cert.pem"));
-    if (!certs.isEmpty())
-        m_pinned = certs.first();
+    reloadCertificate();
 
     connect(&m_nam, &QNetworkAccessManager::sslErrors, this,
             [this](QNetworkReply *reply, const QList<QSslError> &) {
@@ -62,6 +59,17 @@ Gateway::Gateway(QQmlEngine *engine, QObject *parent)
                 && reply->sslConfiguration().peerCertificate() == m_pinned)
             reply->ignoreSslErrors();
     });
+}
+
+bool Gateway::reloadCertificate()
+{
+    const QList<QSslCertificate> certs = QSslCertificate::fromPath(
+                QDir::homePath() + QStringLiteral("/.local/opt/ibkr-gateway/gateway-cert.pem"));
+    const bool wasLoaded = certificateLoaded();
+    m_pinned = certs.isEmpty() ? QSslCertificate() : certs.first();
+    if (certificateLoaded() != wasLoaded)
+        emit certificateLoadedChanged();
+    return certificateLoaded();
 }
 
 void Gateway::request(const QString &method, const QString &path,

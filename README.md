@@ -44,7 +44,7 @@ leaves the app.
 
 ### App
 
-Releases attach aarch64 and armv7hl RPMs (see CI and releases). To build yourself, use the
+Releases from v0.2.0 on attach aarch64, armv7hl and i486 RPMs (see CI and releases). To build yourself, use the
 Sailfish SDK, or the device with the Qt5/Sailfish development packages:
 
 ```sh
@@ -52,6 +52,14 @@ rpmbuild -bb rpm/harbour-ibkr-portfolio.spec   # source tarball must be in ~/rpm
 ```
 
 or `qmake && make` for a quick build.
+
+The app was called `harbour-ibkrfish` in v0.1.0. This package obsoletes it, so installing it
+replaces the old app. Saved settings (account, chart period, extended hours) start from the
+defaults, because the dconf path changed from `/apps/harbour-ibkrfish/`, and the debug and demo
+environment variables are now `IBKR_PORTFOLIO_DEBUG` and `IBKR_PORTFOLIO_DEMO`.
+
+The app is distributed through GitHub releases only, not the Harbour store: it starts a systemd
+user service and runs without the Harbour sandbox (`Sandboxing=Disabled`).
 
 ### Gateway
 
@@ -145,8 +153,8 @@ QML stay read-only, and that QML JavaScript stays ES5 (the device runs Qt 5.6).
 | Workflow | Jobs | Runs on |
 |---|---|---|
 | `CI` | `actionlint` (workflow files), `test` (unit tests) | Every push and pull request |
-| `CI` | Builds aarch64 and armv7hl RPMs with the Sailfish OS Platform SDK and attaches them to a GitHub release | A `v*` tag (e.g. `v0.2.0`, matching `Version` in the spec), or manually from the Actions tab |
-| `Commit lint` | `commit-lint` (every non-merge commit, via commitlint with `@commitlint/config-conventional`), `pr-title` (PR title) | Every push; `pr-title` on pull requests |
+| `CI` | Builds aarch64, armv7hl and i486 RPMs with the Sailfish OS Platform SDK and attaches them to a GitHub release | A `v*` tag (e.g. `v0.2.0`, matching `Version` in the spec), or manually from the Actions tab |
+| `Commit lint` | `commit-lint` (every non-merge commit, via commitlint with `@commitlint/config-conventional`), `pr-title` (PR title) | Pushes to `main` and pull requests; `pr-title` on pull requests |
 
 Third-party actions are pinned by full commit SHA. Update the SHA and its `# vX.Y.Z` comment
 together.
